@@ -10,7 +10,7 @@ data class Usuario(
     val nombre: String,
     val apellido: String,
     val contrasena: String,
-    val rol: String,         // "admin" o "cliente"
+    val rol: String,
     val region: String = "",
     val comuna: String = "",
     val telefono: String = "",

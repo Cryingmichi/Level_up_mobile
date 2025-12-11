@@ -4,10 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items // <--- IMPORTANTE PARA EL FILTRO
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items // <--- IMPORTANTE PARA LA GRILLA
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
@@ -43,81 +43,50 @@ fun MuestraDatosScreen(
 ) {
     val productos by viewModel.productosUiState.collectAsState()
     val categoriaActual by viewModel.categoriaSeleccionada.collectAsState()
-
     val categorias = listOf("Teclados", "Juegos de Mesa", "Accesorios", "Consolas", "Sillas Gamers")
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Catálogo Gamer", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onOpenDrawer) {
-                        Icon(Icons.Default.Menu, contentDescription = "Menú", tint = NeonGreen)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BlackBackground,
-                    titleContentColor = TextWhite,
-                    actionIconContentColor = NeonGreen
-                )
+                navigationIcon = { IconButton(onClick = onOpenDrawer) { Icon(Icons.Default.Menu, "Menú", tint = NeonGreen) } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BlackBackground, titleContentColor = TextWhite, actionIconContentColor = NeonGreen)
             )
         },
         containerColor = BlackBackground
-    ) { paddingValues ->
-        Column(modifier = Modifier.padding(paddingValues)) {
-
-            // --- BARRA DE FILTROS ---
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding)) {
+            // Filtros
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(16.dp, 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // CHIP "TODOS"
                 item {
                     FilterChip(
                         selected = categoriaActual == null,
                         onClick = { viewModel.seleccionarCategoria(null) },
                         label = { Text("Todos") },
                         enabled = true,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NeonGreen,
-                            selectedLabelColor = Color.Black,
-                            containerColor = SurfaceDark,
-                            labelColor = TextWhite
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            borderColor = NeonGreen,
-                            enabled = true,
-                            selected = categoriaActual == null
-                        )
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = NeonGreen, containerColor = SurfaceDark, labelColor = TextWhite),
+                        border = FilterChipDefaults.filterChipBorder(borderColor = NeonGreen, enabled = true, selected = categoriaActual == null)
                     )
                 }
-
-                // CHIPS DE CATEGORÍAS (AQUÍ ESTABA EL ERROR)
-                items(categorias) { cat -> // <--- CORREGIDO: Se quita "count ="
+                items(categorias) { cat ->
                     FilterChip(
                         selected = categoriaActual == cat,
                         onClick = { viewModel.seleccionarCategoria(cat) },
                         label = { Text(cat) },
                         enabled = true,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NeonGreen,
-                            selectedLabelColor = Color.Black,
-                            containerColor = SurfaceDark,
-                            labelColor = TextWhite
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            borderColor = NeonGreen,
-                            enabled = true,
-                            selected = categoriaActual == cat
-                        )
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = NeonGreen, containerColor = SurfaceDark, labelColor = TextWhite),
+                        border = FilterChipDefaults.filterChipBorder(borderColor = NeonGreen, enabled = true, selected = categoriaActual == cat)
                     )
                 }
             }
 
-            // --- GRILLA DE PRODUCTOS ---
+            // Grilla
             if (productos.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No hay productos aquí", color = TextGray)
+                    CircularProgressIndicator(color = NeonGreen)
                 }
             } else {
                 LazyVerticalGrid(
@@ -144,48 +113,33 @@ fun MuestraDatosScreen(
 fun ProductCard(producto: Producto, onClick: () -> Unit, onAgregar: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(320.dp)
-            .clickable { onClick() } // Hace clicable toda la tarjeta
+        modifier = Modifier.fillMaxWidth().height(340.dp).clickable { onClick() }
     ) {
         Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
             AsyncImage(
                 model = producto.imagen, contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White),
+                modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(8.dp)).background(Color.White),
                 contentScale = ContentScale.Fit
             )
             Spacer(modifier = Modifier.height(8.dp))
-
-            Text(text = producto.categoria.uppercase(), color = TextGray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text(text = producto.nombre, color = TextWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(40.dp))
+            Text(producto.categoria.uppercase(), color = TextGray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(producto.nombre, color = TextWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
             val precio = try { NumberFormat.getCurrencyInstance(Locale("es", "CL")).format(producto.precio) } catch (e: Exception) { "$${producto.precio}" }
-            Text(text = precio, color = NeonGreen, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            Text(precio, color = NeonGreen, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Botón Agregar
             Button(
-                onClick = onAgregar,
-                colors = ButtonDefaults.buttonColors(containerColor = NeonGreen),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
-                contentPadding = PaddingValues(0.dp)
+                onClick = onAgregar, colors = ButtonDefaults.buttonColors(containerColor = NeonGreen),
+                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(4.dp), contentPadding = PaddingValues(0.dp)
             ) {
                 Icon(Icons.Default.ShoppingCart, null, tint = Color.Black, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Agregar", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Agregar", color = Color.Black, fontWeight = FontWeight.Bold)
             }
-
-            // Texto Ver detalles
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(text = "Ver detalles", color = TextGray, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                Text("Ver detalles", color = TextGray, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }

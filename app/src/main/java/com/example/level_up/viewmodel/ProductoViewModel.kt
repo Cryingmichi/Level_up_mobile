@@ -8,29 +8,20 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.level_up.data.database.ProductoDataBase
 import com.example.level_up.data.model.Producto
 import com.example.level_up.data.repository.ProductoRepository
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class ProductoViewModel(private val repository: ProductoRepository) : ViewModel() {
 
-    // Estado para la categoría seleccionada (null = "Ver todos")
     private val _categoriaSeleccionada = MutableStateFlow<String?>(null)
     val categoriaSeleccionada: StateFlow<String?> = _categoriaSeleccionada
 
-    // Combinamos la lista completa con el filtro de categoría
+    // Combinamos lista y filtro
     val productosUiState: StateFlow<List<Producto>> = combine(
         repository.productos,
         _categoriaSeleccionada
     ) { lista, categoria ->
-        if (categoria == null) {
-            lista // Si no hay filtro, devolvemos todo
-        } else {
-            lista.filter { it.categoria == categoria } // Filtramos
-        }
+        if (categoria == null) lista else lista.filter { it.categoria == categoria }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -38,19 +29,14 @@ class ProductoViewModel(private val repository: ProductoRepository) : ViewModel(
     )
 
     init {
-        inicializarBaseDeDatos()
-    }
-
-    private fun inicializarBaseDeDatos() {
+        // Cargar datos al iniciar
         viewModelScope.launch { repository.inicializarDatosSiEsNecesario() }
     }
 
-    // Función para cambiar el filtro desde la UI
     fun seleccionarCategoria(categoria: String?) {
         _categoriaSeleccionada.value = categoria
     }
 
-    // Obtener un solo producto para el detalle
     suspend fun obtenerProductoPorId(id: String): Producto? {
         return repository.obtenerProductoPorId(id)
     }
@@ -58,10 +44,10 @@ class ProductoViewModel(private val repository: ProductoRepository) : ViewModel(
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val application = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as android.app.Application)
-                val database = ProductoDataBase.getDatabase(application)
-                val repository = ProductoRepository(database.productoDao())
-                ProductoViewModel(repository)
+                val app = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as android.app.Application)
+                val db = ProductoDataBase.getDatabase(app)
+                val repo = ProductoRepository(db.productoDao())
+                ProductoViewModel(repo)
             }
         }
     }

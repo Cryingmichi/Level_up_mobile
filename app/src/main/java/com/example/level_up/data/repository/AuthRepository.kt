@@ -7,40 +7,23 @@ import kotlinx.coroutines.flow.asStateFlow
 
 class AuthRepository {
 
-    // Aquí guardamos quién está conectado. Si es null, es "Invitado".
     private val _usuarioActual = MutableStateFlow<Usuario?>(null)
     val usuarioActual: StateFlow<Usuario?> = _usuarioActual.asStateFlow()
 
-    // Base de datos simulada en memoria
+    // Lista de usuarios en memoria
     private val usuariosRegistrados = mutableListOf(
-        Usuario(
-            email = "admin@duoc.cl",
-            nombre = "Admin",
-            apellido = "Sistema",
-            contrasena = "admin123",
-            rol = "admin",
-            esDuoc = true,
-            region = "Metropolitana",
-            comuna = "Santiago"
-        ),
-        Usuario(
-            email = "usuario@gmail.com",
-            nombre = "Usuario",
-            apellido = "Normal",
-            contrasena = "user123",
-            rol = "cliente",
-            esDuoc = false,
-            region = "Valparaíso",
-            comuna = "Viña del Mar"
-        )
+        // 1. Admin
+        Usuario("admin@duoc.cl", "Admin", "Sistema", "admin123", "admin", esDuoc = true, region = "Metropolitana", comuna = "Santiago"),
+        // 2. Cliente
+        Usuario("usuario@gmail.com", "Usuario", "Normal", "user123", "cliente", esDuoc = false, region = "Valparaíso", comuna = "Viña del Mar"),
+        // 3. Vendedor (El que agregamos)
+        Usuario("vendedor@duoc.cl", "Vendedor", "Oficial", "vendedor123", "admin", esDuoc = true, region = "Metropolitana", comuna = "Santiago")
     )
 
     fun iniciarSesion(email: String, clave: String): Boolean {
-        val usuarioEncontrado = usuariosRegistrados.find {
-            it.email == email && it.contrasena == clave
-        }
-        if (usuarioEncontrado != null) {
-            _usuarioActual.value = usuarioEncontrado
+        val usuario = usuariosRegistrados.find { it.email == email && it.contrasena == clave }
+        if (usuario != null) {
+            _usuarioActual.value = usuario
             return true
         }
         return false
@@ -53,22 +36,11 @@ class AuthRepository {
         return true
     }
 
-    // --- ESTA ES LA FUNCIÓN QUE TE FALTABA ---
     fun actualizarUsuarioActivo(usuario: Usuario) {
-        // 1. Buscamos al usuario en la lista por su email
         val index = usuariosRegistrados.indexOfFirst { it.email == usuario.email }
-
-        if (index != -1) {
-            // 2. Lo reemplazamos en la "base de datos" (lista)
-            usuariosRegistrados[index] = usuario
-        }
-
-        // 3. Actualizamos el estado actual para que la UI se entere del cambio
+        if (index != -1) usuariosRegistrados[index] = usuario
         _usuarioActual.value = usuario
     }
-    // -----------------------------------------
 
-    fun cerrarSesion() {
-        _usuarioActual.value = null
-    }
+    fun cerrarSesion() { _usuarioActual.value = null }
 }
